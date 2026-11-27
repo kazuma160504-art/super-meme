@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>パスワードを決める｜収益化</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<style>
+:root{--bg:#f1f4f0;--panel:#fbfcfa;--ink:#15231b;--ink2:#5f6e66;--line:#dce4de;--a:#1d6a46;--b:#0d3423;--gold:#e2b24c;--err:#c4473a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1411;--panel:#151d18;--ink:#e6eee8;--ink2:#9aaaa1;--line:#25322b;--a:#1b5c3d;--b:#0a2619;--gold:#d9ad4e;--err:#e06a5c;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
+ background:radial-gradient(90% 60% at 50% 0%,color-mix(in srgb,var(--gold) 14%,transparent),transparent 60%),var(--bg);color:var(--ink);
+ font-family:"Zen Kaku Gothic New",-apple-system,"Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.box{width:min(360px,100%);background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px 22px 22px;display:flex;flex-direction:column;gap:14px;
+ box-shadow:0 1px 2px rgba(15,45,30,.05),0 24px 48px -28px rgba(15,45,30,.45)}
+.logo{width:64px;height:64px;border-radius:18px;align-self:center;box-shadow:0 10px 24px -12px rgba(15,45,30,.5)}
+h1{font-size:20px;margin:0;text-align:center;letter-spacing:.06em}
+input[type=password]{font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+label.r{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+button{font:inherit;font-size:16px;font-weight:700;letter-spacing:.1em;padding:12px;border:0;border-radius:12px;color:#fff;cursor:pointer;background:linear-gradient(155deg,var(--a),var(--b))}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.6}
+p{margin:0;font-size:13px;color:var(--ink2);line-height:1.7}
+.c{text-align:center}
+.err{color:var(--err)}
+textarea{font:12px/1.5 ui-monospace,Menlo,monospace;width:100%;height:140px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);word-break:break-all;resize:none}
+ol{margin:0;padding-left:20px;font-size:14px;line-height:1.8}
+.u{position:absolute;left:-9999px}
+</style></head>
+<body>
+<form class="box" id="f" autocomplete="on">
+  <img class="logo" src="apple-touch-icon.png" alt="" width="64" height="64">
+  <h1>パスワードを決める</h1>
+  <p class="c">収益化ダッシュボードを開くときのパスワードです。8文字以上で、ほかのサービスと違うものにしてください。</p>
+  <input class="u" type="text" name="username" autocomplete="username" value="super-meme" tabindex="-1" aria-hidden="true">
+  <input id="p1" type="password" name="new-password" autocomplete="new-password" required minlength="8" aria-label="パスワード" placeholder="パスワード（8文字以上）">
+  <input id="p2" type="password" autocomplete="new-password" required minlength="8" aria-label="もう一度" placeholder="もう一度">
+  <label class="r"><input id="rem" type="checkbox" checked>この端末で覚える</label>
+  <button id="go" type="submit">決める</button>
+  <p id="msg" class="c" role="status"></p>
+</form>
+<div class="box" id="out" hidden>
+  <img class="logo" src="apple-touch-icon.png" alt="" width="64" height="64">
+  <h1>あと1ステップ</h1>
+  <ol>
+    <li>下の「コピー」を押す</li>
+    <li>Claudeのチャットに貼って送る</li>
+  </ol>
+  <textarea id="code" readonly aria-label="Claudeに送るコード"></textarea>
+  <button id="copy" type="button">コピー</button>
+  <p id="cmsg" class="c" role="status"></p>
+  <p>このコードには、パスワードそのものは入っていません。パスワードはClaudeにも送らないでください。パスワードを忘れたら、このページでもう一度決め直せます。</p>
+</div>
+<script>
+const bu = (b) => { const a = new Uint8Array(b); let s = ""; for (const x of a) s += String.fromCharCode(x); return btoa(s); };
+const ITER = 600000;
+document.getElementById("f").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const p1 = document.getElementById("p1").value, p2 = document.getElementById("p2").value;
+  const msg = document.getElementById("msg"), go = document.getElementById("go");
+  if (p1.length < 8) { msg.className = "c err"; msg.textContent = "8文字以上にしてください。"; return; }
+  if (p1 !== p2) { msg.className = "c err"; msg.textContent = "2つのパスワードが違います。"; return; }
+  go.disabled = true; msg.className = "c"; msg.textContent = "作っています…";
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(p1), "PBKDF2", false, ["deriveKey"]);
+    const kek = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: ITER, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+    const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+    const pkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+    const wk = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, pkcs8);
+    const pub = await crypto.subtle.exportKey("raw", pair.publicKey);
+    const k = { v: 1, iter: ITER, salt: bu(salt), iv: bu(iv), wk: bu(wk), pub: bu(pub) };
+    if (document.getElementById("rem").checked) {
+      try { localStorage.setItem("sm-key-" + k.salt.slice(0, 8), bu(await crypto.subtle.exportKey("raw", kek))); } catch (e) {}
+    }
+    document.getElementById("code").value = "SMKEY1:" + btoa(JSON.stringify(k));
+    document.getElementById("f").hidden = true;
+    document.getElementById("out").hidden = false;
+  } catch (e) {
+    go.disabled = false; msg.className = "c err"; msg.textContent = "うまく作れませんでした。ブラウザを新しくして、もう一度お試しください。";
+  }
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  const t = document.getElementById("code"), m = document.getElementById("cmsg");
+  try { await navigator.clipboard.writeText(t.value); m.textContent = "コピーしました。Claudeに貼って送ってください。"; }
+  catch (e) { t.focus(); t.select(); m.textContent = "長押しで「すべてを選択」→「コピー」してください。"; }
+});
+</script>
+</body></html>
