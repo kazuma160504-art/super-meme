@@ -704,9 +704,21 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .65); }
   }
 
   /* ---------- 対応待ち ---------- */
+  // 売上の区分（チャネルの group が同じものをまとめる）
+  function groupList() {
+    var gs = [], idx = {};
+    S.channels.forEach(function (c) {
+      var g = String(c.group || "").trim(); if (!g) return;
+      if (!(g in idx)) { idx[g] = gs.length; gs.push({ name: g, chs: [] }); }
+      gs[idx[g]].chs.push(c);
+    });
+    return gs;
+  }
   function chOptions(sel, withOther) {
     var h = withOther ? '<option value="">その他・チャネルなし</option>' : "";
-    S.channels.forEach(function (c) { h += '<option value="' + esc(c.id) + '"' + (c.id === sel ? " selected" : "") + ">" + esc(c.name) + "</option>"; });
+    var opt = function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === sel ? " selected" : "") + ">" + esc(c.name) + "</option>"; };
+    S.channels.filter(function (c) { return !String(c.group || "").trim(); }).forEach(function (c) { h += opt(c); });
+    groupList().forEach(function (g) { h += '<optgroup label="' + esc(g.name) + '">' + g.chs.map(opt).join("") + "</optgroup>"; });
     return h;
   }
   function taskForm(t) {
@@ -772,8 +784,16 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .65); }
         '<label class="f">メモ<input name="memo" id="rv-memo" maxlength="120" placeholder="例：Tips 世界史チェックリスト"></label></div>' +
         '<div class="acts"><button class="primary" type="submit">売上を記録する</button></div></form>';
     }
+    var groupBlock = function () {
+      var gs = groupList(); if (!gs.length) return "";
+      return '<div class="month"><h3><span>区分別の累計</span><span></span></h3>' + gs.map(function (g) {
+        var ids = g.chs.map(function (c) { return c.id; });
+        var sum = S.revs.reduce(function (s, r) { return s + (ids.indexOf(r.channelId) >= 0 ? (Number(r.amount) || 0) : 0); }, 0);
+        return '<div class="rev"><span></span><span class="who">' + esc(g.name) + "<small>" + esc(g.chs.map(function (c) { return c.name; }).join("・")) + "</small></span><b>" + yen(sum) + "</b><span></span></div>";
+      }).join("") + "</div>";
+    };
     if (!S.revs.length) {
-      h += '<p class="empty">まだ売上の記録はありません。売上が出たら上の欄から記録すると、月ごとの合計とチャネル別の合計がここに出ます。</p>';
+      h += '<p class="empty">まだ売上の記録はありません。売上が出たら上の欄から記録すると、月ごとの合計とチャネル別の合計がここに出ます。</p>' + groupBlock();
       $("revPanel").innerHTML = h; return;
     }
     var months = {};
@@ -793,7 +813,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .65); }
     var keys = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
     h += '<div class="month"><h3><span>チャネル別の累計</span><span></span></h3>' + keys.map(function (k) {
       return '<div class="rev"><span></span><span class="who">' + esc(chName(k)) + "</span><b>" + yen(by[k]) + "</b><span></span></div>";
-    }).join("") + "</div>";
+    }).join("") + "</div>" + groupBlock();
     $("revPanel").innerHTML = h;
   }
 
@@ -819,6 +839,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .65); }
       '<div class="two"><label class="f">アカウント<input name="account" id="ce-acct" maxlength="80" value="' + esc(d.account) + '"></label>' +
       '<label class="f">状態<select name="status" id="ce-status">' + opts + "</select></label></div>" +
       '<label class="f">状態の表示（空欄なら上の状態名）<input name="statusLabel" id="ce-label" maxlength="20" value="' + esc(d.statusLabel) + '" placeholder="例：返信待ち"></label>' +
+      '<label class="f">売上の区分（同じ区分のチャネルは売上をまとめて表示）<input name="group" id="ce-group" maxlength="40" value="' + esc(d.group) + '" placeholder="例：Otterly in Love"></label>' +
       '<label class="f">次のアクション<textarea name="next" id="ce-next" maxlength="400">' + esc(d.next) + "</textarea></label>" +
       '<div class="two"><label class="f">リンク（https://〜）<input name="url" id="ce-url" type="url" value="' + esc(d.url) + '"></label>' +
       '<label class="f">公開コンテンツ数<input name="content" id="ce-content" inputmode="numeric" value="' + esc(d.content || 0) + '"></label></div>' +
@@ -1067,7 +1088,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .65); }
 
   function syncDraft() {
     var f = document.querySelector('form[data-form="ch"]'); if (!f || !S.chDraft) return;
-    ["name", "account", "status", "statusLabel", "next", "url", "content"].forEach(function (k) { if (f.elements[k]) S.chDraft[k] = f.elements[k].value; });
+    ["name", "account", "status", "statusLabel", "group", "next", "url", "content"].forEach(function (k) { if (f.elements[k]) S.chDraft[k] = f.elements[k].value; });
     f.querySelectorAll("input[data-mi]").forEach(function (inp) { var i = Number(inp.getAttribute("data-mi")), k = Number(inp.getAttribute("data-mk")); if (S.chDraft.metrics[i]) S.chDraft.metrics[i][k] = inp.value; });
   }
 
@@ -1096,7 +1117,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .65); }
       var d = S.chDraft;
       var cb = {
         name: String(d.name || "").trim(), account: String(d.account || "").trim(), status: STATUS[d.status] ? d.status : "prep",
-        statusLabel: String(d.statusLabel || "").trim(), next: String(d.next || "").trim(), url: String(d.url || "").trim(),
+        statusLabel: String(d.statusLabel || "").trim(), group: String(d.group || "").trim(), next: String(d.next || "").trim(), url: String(d.url || "").trim(),
         content: parseInt(String(d.content || "0").replace(/[^0-9]/g, ""), 10) || 0,
         metrics: (d.metrics || []).filter(function (m) { return String(m[0]).trim() || String(m[1]).trim(); }).map(function (m) { return [String(m[0]).trim(), String(m[1]).trim()]; }),
         updatedAt: nowIso()
