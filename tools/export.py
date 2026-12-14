@@ -86,6 +86,7 @@ def main():
     for i, m in enumerate(sorted(data["museInbox"], key=lambda d: d.get("processedAt", ""))):
         m["id"] = "m%d" % (i + 1)
         m.pop("fileId", None)  # Drive のファイルIDは入れない
+        m.pop("skipped", None)  # 「反映できず」の記録は公開ページに出さない（12/14 森さんの依頼）
     if not data["channels"]:
         sys.exit("channels が空です。書き出しを中止しました。")
     body = json.dumps(data, ensure_ascii=False, sort_keys=True)

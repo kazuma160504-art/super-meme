@@ -981,9 +981,9 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .65); }
       var d = x.processedAt ? new Date(x.processedAt) : null;
       var when = d && !isNaN(d) ? (d.getMonth() + 1) + "/" + d.getDate() + " " + d.getHours() + ":" + pad(d.getMinutes()) : "";
       var ap = (Array.isArray(x.applied) ? x.applied : []).map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
-      var sk = (Array.isArray(x.skipped) ? x.skipped : []).map(function (s) { return '<li class="warn">反映できず：' + esc(s) + "</li>"; }).join("");
+      // 「反映できず」（skipped）の記録は表示しない（12/14 森さんの依頼）
       return '<div class="row"><div class="grow"><div class="task-meta">' + esc(when) + "　" + esc(x.title) + "</div>" +
-        (ap || sk ? '<ul class="inbox">' + ap + sk + "</ul>" : '<div class="task-meta">変更はありませんでした</div>') + "</div></div>";
+        (ap ? '<ul class="inbox">' + ap + "</ul>" : '<div class="task-meta">変更はありませんでした</div>') + "</div></div>";
     }).join("");
   }
 
